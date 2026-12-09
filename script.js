@@ -34,3 +34,31 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     el.addEventListener('pointerleave', () => { el.style.setProperty('--px', '0px'); el.style.setProperty('--py', '0px'); });
   });
 }
+
+
+// WEB.LAB PWA: service worker + instalación cuando el navegador lo permite.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js', { scope: './' }).catch(err => console.warn('WEB.LAB: no se pudo registrar el modo offline', err));
+  });
+}
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (document.querySelector('.pwa-install')) return;
+  const button = document.createElement('button');
+  button.className = 'pwa-install';
+  button.type = 'button';
+  button.textContent = 'Instalar WEB.LAB';
+  button.setAttribute('aria-label', 'Instalar aplicación WEB.LAB');
+  button.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    button.remove();
+  });
+  document.body.appendChild(button);
+});
+window.addEventListener('appinstalled', () => document.querySelector('.pwa-install')?.remove());
